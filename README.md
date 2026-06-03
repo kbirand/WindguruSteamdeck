@@ -4,7 +4,8 @@ An [Elgato Stream Deck](https://www.elgato.com/stream-deck) plugin that shows **
 [Windguru](https://www.windguru.cz/) station right on your keys.
 
 Configured by default for station **#554 — _Istanbul · Harbiye_**, with a modern key design: a big
-temperature readout with a real sky-condition icon, or wind speed with a direction **compass**.
+temperature readout with a real sky-condition icon, or wind speed with a rotating **direction arrow**.
+The two keys share one layout grid, so a Temp key and a Wind key line up perfectly side by side.
 
 <p align="center">
   <!-- Add real screenshots to docs/ and reference them here -->
@@ -15,8 +16,8 @@ temperature readout with a real sky-condition icon, or wind speed with a directi
 
 - 🌡️ **Temperature** key — large readout with a real sky icon (sunny / cloudy / rain / snow /
   storm / fog, day & night), plus the condition name.
-- 🧭 **Wind** key — average speed with an animated **compass**: arrow at the source bearing,
-  16-point cardinal (N, NNE, …), the raw degrees, and the **gust**.
+- 🧭 **Wind** key — large average speed with a rotating **direction arrow** (points where the wind
+  comes from), the 16-point **cardinal** (N, NNE, …), the raw degrees, and the **gust**.
 - 🔀 Per-key **Display** option to choose Temperature or Wind — drop two keys for both.
 - ⚙️ Units: **°C / °F** and **km/h / mph / knots**. Custom label, background color, refresh interval.
 - 🔄 Auto-refresh (default every 5 min) and **press a key to refresh now**.

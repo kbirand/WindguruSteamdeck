@@ -123,6 +123,21 @@ const knotsTo = (kt: number, u: "kmh" | "mph" | "kts") =>
   u === "kmh" ? kt * 1.852 : u === "mph" ? kt * 1.15078 : kt;
 const WIND_LABEL: Record<string, string> = { kmh: "km/h", mph: "mph", kts: "kt" };
 
+// Shared key layout — both Temperature and Wind render onto the SAME 3-row grid
+// so a pair of keys lines up perfectly side by side.
+const FONT = "Helvetica,Arial,sans-serif";
+const MUTED = "#7c92a8";
+const ACCENT = "#16a3e0";
+const WHITE = "#ffffff";
+const GRID = {
+  pad: 14,
+  labelY: 29, labelSize: 15,   // row 1: station label (left) + glyph (right)
+  glyphCx: 116, glyphCy: 23,   // top-right glyph slot (weather icon / wind arrow)
+  valueCx: 72, valueY: 100, unitSize: 20, // row 2: big value + unit
+  subY: 128, subSize: 15       // row 3: secondary line
+};
+const valueSize = (main: string) => (main.length >= 5 ? 42 : 50);
+
 const CARDINALS = [
   "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
   "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"
@@ -267,6 +282,19 @@ export class Weather extends SingletonAction<WeatherSettings> {
     return String(Number(v.toFixed(d)));
   }
 
+  /** Row 1 (label) + row 2 (big value + unit) shared by both renderers. */
+  private gridTop(label: string, glyph: string, main: string, unit: string): string {
+    return `
+  <text x="${GRID.pad}" y="${GRID.labelY}" font-family="${FONT}" font-size="${GRID.labelSize}" font-weight="700" fill="${MUTED}" letter-spacing="0.5">${this.esc(label)}</text>
+  ${glyph}
+  <text x="${GRID.valueCx}" y="${GRID.valueY}" text-anchor="middle" font-family="${FONT}" font-size="${valueSize(main)}" font-weight="800" fill="${WHITE}">${main}<tspan font-size="${GRID.unitSize}" fill="${ACCENT}" dx="3">${unit}</tspan></text>`;
+  }
+
+  /** Row 3 (secondary line), identical baseline for both keys. */
+  private subLine(content: string): string {
+    return `<text x="72" y="${GRID.subY}" text-anchor="middle" font-family="${FONT}" font-size="${GRID.subSize}" font-weight="600" fill="${MUTED}">${content}</text>`;
+  }
+
   private renderTemp(
     label: string,
     s: Station,
@@ -277,14 +305,14 @@ export class Weather extends SingletonAction<WeatherSettings> {
     const t = s.temperature ?? null;
     const value = t === null ? "–" : this.fmt(unit === "F" ? cToF(t) : t, 1);
     const c = categorize(cond.code, cond.isDay);
-    const icon = c ? `<g transform="translate(98,12) scale(0.34)">${iconSvg(c.cat)}</g>` : "";
-    const condLabel = c ? this.esc(c.label) : "";
-    const valueSize = value.length >= 6 ? 40 : 50;
-    const inner = `
-  <text x="14" y="30" font-family="Helvetica,Arial,sans-serif" font-size="18" font-weight="700" fill="#9fb3c8">${this.esc(label)}</text>
-  ${icon}
-  <text x="72" y="98" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="${valueSize}" font-weight="800" fill="#ffffff">${value}<tspan font-size="22" fill="#16a3e0" dy="-2">°${unit}</tspan></text>
-  <text x="72" y="128" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="600" fill="#9fb3c8">${condLabel}</text>`;
+    // Weather icon fills the top-right glyph slot (30px), centred on the grid point.
+    const glyph = c
+      ? `<g transform="translate(${GRID.glyphCx - 15},${GRID.glyphCy - 15}) scale(0.30)">${iconSvg(c.cat)}</g>`
+      : "";
+    const inner =
+      this.gridTop(label, glyph, value, `°${unit}`) +
+      "\n  " +
+      this.subLine(c ? this.esc(c.label) : "");
     return this.frame(inner, this.bg(settings));
   }
 
@@ -295,32 +323,27 @@ export class Weather extends SingletonAction<WeatherSettings> {
     const gust = s.wind_max ?? null;
     const speed = avg === null ? "–" : this.fmt(knotsTo(avg, unit), 0);
     const gustVal = gust === null ? "" : `gust ${this.fmt(knotsTo(gust, unit), 0)}`;
-    const footer = [`${this.fmt(dir)}°`, gustVal].filter(Boolean).join("  ·  ");
     const card = cardinal(dir);
-    const cardSize = card.length >= 3 ? 30 : 38;
-    const speedSize = speed.length >= 3 ? 56 : 68;
 
-    // Big arrow showing where the wind comes FROM, drawn pointing up then
-    // rotated by the bearing. Sits left of the large cardinal.
-    const ax = 40, ay = 50;
-    const arrow = `<g transform="rotate(${dir.toFixed(0)} ${ax} ${ay})">
-      <polygon points="${ax},${ay - 17} ${ax - 11},${ay + 6} ${ax - 4},${ay + 6} ${ax - 4},${ay + 16} ${ax + 4},${ay + 16} ${ax + 4},${ay + 6} ${ax + 11},${ay + 6}" fill="#16a3e0"/>
+    // Direction arrow fills the SAME top-right glyph slot as the weather icon,
+    // drawn pointing up (toward N / source) then rotated by the bearing.
+    const cx = GRID.glyphCx, cy = GRID.glyphCy;
+    const glyph = `<g transform="rotate(${dir.toFixed(0)} ${cx} ${cy})">
+      <polygon points="${cx},${cy - 15} ${cx - 10},${cy + 5} ${cx - 4},${cy + 5} ${cx - 4},${cy + 14} ${cx + 4},${cy + 14} ${cx + 4},${cy + 5} ${cx + 10},${cy + 5}" fill="${ACCENT}"/>
     </g>`;
 
-    const inner = `
-  <text x="14" y="22" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#7c92a8" letter-spacing="0.5">${this.esc(label)}</text>
-  ${arrow}
-  <text x="60" y="61" font-family="Helvetica,Arial,sans-serif" font-size="${cardSize}" font-weight="800" fill="#ffffff">${card}</text>
-  <text x="68" y="116" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="${speedSize}" font-weight="800" fill="#ffffff">${speed}<tspan font-size="20" fill="#16a3e0" dx="2">${WIND_LABEL[unit]}</tspan></text>
-  <text x="72" y="136" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#9fb3c8">${footer}</text>`;
+    // Secondary line: emphasise the cardinal, then degrees · gust.
+    const tail = [`${this.fmt(dir)}°`, gustVal].filter(Boolean).join("  ·  ");
+    const sub = `<tspan fill="${WHITE}" font-weight="800">${card}</tspan>  ·  ${tail}`;
+
+    const inner =
+      this.gridTop(label, glyph, speed, WIND_LABEL[unit]) + "\n  " + this.subLine(sub);
     return this.frame(inner, this.bg(settings));
   }
 
   private renderError(label: string, settings: WeatherSettings): string {
-    const inner = `
-  <text x="72" y="40" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#9fb3c8">${this.esc(label)}</text>
-  <text x="72" y="86" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="34" font-weight="800" fill="#e74c3c">✕</text>
-  <text x="72" y="118" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="15" font-weight="600" fill="#9fb3c8">no data</text>`;
+    const glyph = `<text x="${GRID.glyphCx}" y="${GRID.glyphCy + 8}" text-anchor="middle" font-family="${FONT}" font-size="26" font-weight="800" fill="#e74c3c">✕</text>`;
+    const inner = this.gridTop(label, glyph, "–", "") + "\n  " + this.subLine("no data");
     return this.frame(inner, this.bg(settings));
   }
 }

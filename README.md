@@ -21,7 +21,8 @@ The two keys share one layout grid, so a Temp key and a Wind key line up perfect
 - 🔀 Per-key **Display** option to choose Temperature or Wind — drop two keys for both.
 - ⚙️ Units: **°C / °F** and **km/h / mph / knots**. Custom label, background color, refresh interval.
 - 🔄 Auto-refresh (default every 5 min) and **press a key to refresh now**.
-- 📡 Works with **any** Windguru station — set the Station ID in the Property Inspector.
+- 📡 Works with **any** Windguru station — set the Station ID; the **name and map location are
+  detected automatically** (no need to look up coordinates).
 
 ## How it gets the data
 
@@ -65,13 +66,13 @@ pkill -f "windguru.sdPlugin/bin/plugin.js"
 | Setting | Default | Notes |
 |---|---|---|
 | Display | Temperature | Temperature or Wind |
-| Station ID | `554` | Any Windguru station id |
-| Label | `#<id>` | Text shown on the key |
+| Station ID | `554` | Any Windguru station id (from `windguru.cz/station/<ID>`) |
+| Label | auto | Station name, detected from the ID; type to override |
 | Temperature unit | °C | °C or °F |
 | Wind unit | km/h | km/h, mph, knots |
 | Refresh (sec) | 300 | Minimum 60 |
 | Background | `#0e1b2a` | Key background color |
-| Latitude / Longitude | Istanbul | Only for the sky-condition icon |
+| Latitude / Longitude | auto | Detected from the station; only for the sky icon, override if needed |
 
 ## Credits
 

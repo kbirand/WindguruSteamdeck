@@ -15,9 +15,13 @@
     <sdpi-item label="Station ID">
       <sdpi-textfield setting="stationId" default="554" placeholder="e.g. 554" required></sdpi-textfield>
     </sdpi-item>
+    <sdpi-item label="">
+      <small>Find the ID in your station's URL: windguru.cz/station/<b>&lt;ID&gt;</b>. The name and
+        map location are detected automatically.</small>
+    </sdpi-item>
 
     <sdpi-item label="Label">
-      <sdpi-textfield setting="label" placeholder="e.g. Harbiye"></sdpi-textfield>
+      <sdpi-textfield setting="label" placeholder="Auto — station name"></sdpi-textfield>
     </sdpi-item>
 
     <sdpi-item label="Temperature unit">
@@ -53,8 +57,8 @@
       </sdpi-item>
       <small>
         Used only for the sky-condition icon (sunny / cloudy / rain), via Open-Meteo.
-        Defaults to the Istanbul · Harbiye station (#554). Set these to your station's
-        coordinates when using a different station.
+        Leave blank to use the station's own coordinates (detected automatically from the
+        Station ID). Set them only to override.
       </small>
     </details>
   </body>

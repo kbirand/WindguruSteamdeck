@@ -43,6 +43,9 @@ type Station = {
   message?: string;
 };
 
+/** Public station metadata (q=station): name + coordinates, resolved from the id. */
+type StationInfo = { spotname: string | null; lat: number | null; lon: number | null };
+
 const UA =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
@@ -52,8 +55,10 @@ const DEFAULT_LON = "28.98";
 // --- Caches (shared across keys, coalesced, short TTL) ---------------------
 const STATION_TTL = 60_000;
 const COND_TTL = 600_000;
+const INFO_TTL = 6 * 3600_000; // station name/coords are effectively static
 const stationCache = new Map<string, { at: number; data: Station }>();
 const condCache = new Map<string, { at: number; code: number | null; isDay: number | null }>();
+const infoCache = new Map<string, { at: number; info: StationInfo }>();
 const inflight = new Map<string, Promise<unknown>>();
 
 function coalesce<T>(key: string, fn: () => Promise<T>): Promise<T> {
@@ -90,6 +95,40 @@ async function fetchStation(id: string): Promise<Station> {
     if (data.return === "error") throw new Error(data.message || "Windguru error");
     stationCache.set(id, { at: Date.now(), data });
     return data;
+  });
+}
+
+/** Resolve a station's name + coordinates from its id (public q=station, no
+ * password — needs the Referer header). Cached for a long time since this is
+ * effectively static; used to auto-fill the key label and the icon location. */
+async function fetchStationInfo(id: string): Promise<StationInfo> {
+  const cached = infoCache.get(id);
+  if (cached && Date.now() - cached.at < INFO_TTL) return cached.info;
+  return coalesce(`info:${id}`, async () => {
+    const url = `https://www.windguru.net/int/iapi.php?q=station&id_station=${encodeURIComponent(id)}`;
+    const res = await fetch(url, {
+      headers: {
+        Referer: `https://www.windguru.cz/station/${encodeURIComponent(id)}`,
+        "User-Agent": UA,
+        Accept: "application/json"
+      }
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = JSON.parse(await res.text()) as {
+      return?: string;
+      message?: string;
+      spotname?: string;
+      lat?: number;
+      lon?: number;
+    };
+    if (data.return === "error") throw new Error(data.message || "Windguru error");
+    const info: StationInfo = {
+      spotname: data.spotname ?? null,
+      lat: typeof data.lat === "number" ? data.lat : null,
+      lon: typeof data.lon === "number" ? data.lon : null
+    };
+    infoCache.set(id, { at: Date.now(), info });
+    return info;
   });
 }
 
@@ -243,14 +282,21 @@ export class Weather extends SingletonAction<WeatherSettings> {
   private async refresh(action: KeyAction<WeatherSettings>, settings: WeatherSettings): Promise<void> {
     const id = (settings.stationId || "554").trim();
     const metric = settings.metric || "temp";
-    const label = (settings.label?.trim() || `#${id}`).toUpperCase();
+    const custom = settings.label?.trim();
+    let label = (custom || `#${id}`).toUpperCase();
     try {
-      const station = await fetchStation(id);
+      // Resolve observations and station metadata (name + coords) in parallel.
+      // The metadata lookup is best-effort — it just enriches label/icon.
+      const [station, info] = await Promise.all([
+        fetchStation(id),
+        fetchStationInfo(id).catch(() => null)
+      ]);
+      if (!custom && info?.spotname) label = info.spotname.toUpperCase();
       if (metric === "wind") {
         await action.setImage(this.renderWind(label, station, settings));
       } else {
-        const lat = settings.lat?.trim() || DEFAULT_LAT;
-        const lon = settings.lon?.trim() || DEFAULT_LON;
+        const lat = settings.lat?.trim() || (info?.lat != null ? String(info.lat) : DEFAULT_LAT);
+        const lon = settings.lon?.trim() || (info?.lon != null ? String(info.lon) : DEFAULT_LON);
         const cond = await fetchCondition(lat, lon);
         await action.setImage(this.renderTemp(label, station, cond, settings));
       }

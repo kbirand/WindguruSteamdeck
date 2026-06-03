@@ -1,0 +1,47 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Name": "Windguru",
+  "UUID": "com.koraybirand.windguru",
+  "Version": "1.0.0.0",
+  "Author": "Koray Birand",
+  "Description": "Live Windguru weather station data on your keys: temperature with sky-condition icons, or wind speed with a direction compass. °C/°F and km/h/mph/knots.",
+  "Category": "Windguru",
+  "CategoryIcon": "imgs/plugin/category-icon",
+  "Icon": "imgs/plugin/marketplace",
+  "CodePath": "bin/plugin.js",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.5"
+  },
+  "OS": [
+    {
+      "Platform": "mac",
+      "MinimumVersion": "12"
+    },
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Nodejs": {
+    "Version": "20",
+    "Debug": "enabled"
+  },
+  "Actions": [
+    {
+      "Name": "Weather",
+      "UUID": "com.koraybirand.windguru.weather",
+      "Icon": "imgs/actions/weather/icon",
+      "Tooltip": "Show temperature or wind from a Windguru station",
+      "PropertyInspectorPath": "ui/weather.html",
+      "Controllers": ["Keypad"],
+      "States": [
+        {
+          "Image": "imgs/actions/weather/key",
+          "TitleAlignment": "middle",
+          "ShowTitle": false
+        }
+      ]
+    }
+  ]
+}

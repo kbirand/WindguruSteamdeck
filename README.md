@@ -1,75 +1,83 @@
-# Windguru for Steam Deck
+# Windguru for Stream Deck
 
-A [Decky Loader](https://decky.xyz/) plugin that shows **live weather** from a
-[Windguru](https://www.windguru.cz/) station right in the Steam Deck Quick Access Menu.
+An [Elgato Stream Deck](https://www.elgato.com/stream-deck) plugin that shows **live weather** from a
+[Windguru](https://www.windguru.cz/) station right on your keys.
 
-Built for station **#554 — _Istanbul · Harbiye_**, with a modern card layout, a wind‑direction
-compass, sky‑condition icons, and switchable units.
+Configured by default for station **#554 — _Istanbul · Harbiye_**, with a modern key design: a big
+temperature readout with a real sky-condition icon, or wind speed with a direction **compass**.
 
 <p align="center">
-  <!-- Add screenshots to assets/ and reference them here -->
-  <em>Screenshots coming soon — drop PNGs into <code>assets/</code> and link them here.</em>
+  <!-- Add real screenshots to docs/ and reference them here -->
+  <em>Two keys: Temperature (icon + °C/°F) and Wind (compass + speed).</em>
 </p>
 
 ## Features
 
-- 🌡️ **Temperature** view — large readout with a real sky‑condition icon (sunny / cloudy / rain /
-  storm / snow / fog), plus humidity and pressure when the station reports them.
-- 🧭 **Wind** view — average speed, **gust** and **lull**, with an animated **compass** showing the
-  exact bearing, the 16‑point cardinal (N, NNE, …) and the raw degrees.
-- 🔀 One‑tap **Temp / Wind** toggle.
-- ⚙️ Options: **°C / °F**, wind in **km/h / mph / knots**, and a default view — all persisted.
-- 🔄 Auto‑refresh every 60 s (with a manual refresh button) and a "last updated" indicator.
+- 🌡️ **Temperature** key — large readout with a real sky icon (sunny / cloudy / rain / snow /
+  storm / fog, day & night), plus the condition name.
+- 🧭 **Wind** key — average speed with an animated **compass**: arrow at the source bearing,
+  16-point cardinal (N, NNE, …), the raw degrees, and the **gust**.
+- 🔀 Per-key **Display** option to choose Temperature or Wind — drop two keys for both.
+- ⚙️ Units: **°C / °F** and **km/h / mph / knots**. Custom label, background color, refresh interval.
+- 🔄 Auto-refresh (default every 5 min) and **press a key to refresh now**.
+- 📡 Works with **any** Windguru station — set the Station ID in the Property Inspector.
 
 ## How it gets the data
 
-The Windguru station observations come from the public endpoint the windguru.cz site itself uses
-(`iapi.php`) — **no API password required**. Because a browser `fetch` cannot set the `Referer`
-header that this endpoint expects, the request is made from the plugin's **Python backend**.
+Station observations come from the public endpoint the windguru.cz site itself uses (`iapi.php`) —
+**no API password required**. It only needs a matching `Referer` header, which the plugin's Node
+process sets (a browser can't). Windguru reports temperature, wind and (sometimes) humidity/pressure
+in **°C / knots / degrees**.
 
-Windguru reports temperature, wind and (sometimes) humidity/pressure, but **not** a sky condition.
-So the sunny/cloudy/rain icon is fetched separately from [Open‑Meteo](https://open-meteo.com/)
-(free, no API key) using the station's coordinates. Both calls are cached for 60 s.
-
-> Wind is reported by Windguru in **knots** and temperature in **°C**; everything else is converted
-> for display.
+Windguru doesn't report a sky condition, so the sunny/cloudy/rain **icon** is fetched from
+[Open-Meteo](https://open-meteo.com/) (free, no key) using the station's coordinates. Both calls are
+cached and shared across keys.
 
 ## Install
 
-1. Install [Decky Loader](https://decky.xyz/) on your Steam Deck.
-2. Grab the latest `Windguru.zip` from the [Releases](https://github.com/kbirand/WindguruSteamdeck/releases) page.
-3. In Decky → 🛒 → gear icon → **Developer Mode** → **Install Plugin from ZIP**, and pick the file.
-4. Open the Quick Access Menu (•••) and select **Windguru**.
+### From a release (recommended)
+1. Download the latest `com.koraybirand.windguru.streamDeckPlugin` from
+   [Releases](https://github.com/kbirand/WindguruSteamdeck/releases).
+2. Double-click it — the Stream Deck app installs it.
+3. In the Stream Deck app, find **Windguru** in the actions list and drag **Weather** onto a key.
+4. Open the key's settings and pick **Temperature** or **Wind**, units, etc.
 
-## Use a different station
-
-Edit the constants at the top of [`main.py`](main.py) and rebuild:
-
-```python
-STATION_ID   = 554                 # your Windguru station id
-STATION_NAME = "ISTANBUL - HARBIYE"
-STATION_LAT  = 41.05               # used only for the sky-condition icon
-STATION_LON  = 28.98
-```
-
-## Build from source
-
-Requires Node 18+, [pnpm](https://pnpm.io/), and Python 3 (backend uses only the standard library).
+### From source (development)
+Requires Node 20+ and the Stream Deck app.
 
 ```bash
-pnpm install
-pnpm run build      # outputs dist/index.js
+npm install
+npm run icons          # generate placeholder icons (once)
+npm run build          # bundle -> com.koraybirand.windguru.sdPlugin/bin/plugin.js
+npm run link           # symlink into the Stream Deck Plugins folder
 ```
 
-The distributable plugin is the repo root containing `dist/`, `plugin.json`, `package.json`,
-`main.py`, `LICENSE` and `README.md`.
+Then restart the Stream Deck app. After a code change, `npm run build` and kill the plugin's node
+process (the app respawns it):
+
+```bash
+pkill -f "windguru.sdPlugin/bin/plugin.js"
+```
+
+## Configuration (per key)
+
+| Setting | Default | Notes |
+|---|---|---|
+| Display | Temperature | Temperature or Wind |
+| Station ID | `554` | Any Windguru station id |
+| Label | `#<id>` | Text shown on the key |
+| Temperature unit | °C | °C or °F |
+| Wind unit | km/h | km/h, mph, knots |
+| Refresh (sec) | 300 | Minimum 60 |
+| Background | `#0e1b2a` | Key background color |
+| Latitude / Longitude | Istanbul | Only for the sky-condition icon |
 
 ## Credits
 
 - Weather station data © [Windguru](https://www.windguru.cz/).
-- Sky conditions © [Open‑Meteo](https://open-meteo.com/) (CC BY 4.0).
-- Built on the [Decky plugin template](https://github.com/SteamDeckHomebrew/decky-plugin-template).
+- Sky conditions © [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
+- Built with the [Elgato Stream Deck SDK](https://docs.elgato.com/streamdeck/sdk/).
 
 ## License
 
-BSD‑3‑Clause — see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).

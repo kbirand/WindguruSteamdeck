@@ -1,57 +1,16 @@
-lib-cov
-*.seed
-*.log
-*.csv
-*.dat
-*.out
-*.pid
-*.gz
-*.swp
+# Dependencies
+node_modules/
 
-pids
-logs
-results
-tmp
+# Build output
+com.koraybirand.windguru.sdPlugin/bin/
 
-# Coverage reports
-coverage
+# Runtime logs
+com.koraybirand.windguru.sdPlugin/logs/
 
-# API keys and secrets
-.env
+# Packaged plugin
+*.streamDeckPlugin
 
-# Dependency directory
-node_modules
-bower_components
-.pnpm-store
-
-# Editors
-.idea
-*.iml
-
-# OS metadata
+# OS / editor
 .DS_Store
-Thumbs.db
-
-# Ignore built ts files
-dist/
-
-__pycache__/
-
-/.yalc
-yalc.lock
-
-.vscode/settings.json
-
-# Ignore output folder
-
-backend/out
-
-# Make sure to ignore any instance of the loader's decky_plugin.py
-decky_plugin.py
-
-# Ignore decky CLI for building plugins
-out
-out/*
-cli/
-cli/*
-cli/decky
+*.log
+.vscode/

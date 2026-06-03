@@ -8,9 +8,9 @@ temperature readout with a real sky-condition icon, or wind speed with a rotatin
 The two keys share one layout grid, so a Temp key and a Wind key line up perfectly side by side.
 
 <p align="center">
-  <!-- Add real screenshots to docs/ and reference them here -->
-  <em>Two keys: Temperature (icon + °C/°F) and Wind (compass + speed).</em>
+  <img src="docs/hero.png" alt="Windguru Temperature and Wind keys side by side" width="540" />
 </p>
+<p align="center"><sub>A Temperature key and a Wind key — sharing one layout grid so they line up perfectly.</sub></p>
 
 ## Features
 

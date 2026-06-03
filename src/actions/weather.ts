@@ -294,26 +294,25 @@ export class Weather extends SingletonAction<WeatherSettings> {
     const avg = s.wind_avg ?? null;
     const gust = s.wind_max ?? null;
     const speed = avg === null ? "–" : this.fmt(knotsTo(avg, unit), 0);
-    const gustTxt = gust === null ? "" : `G ${this.fmt(knotsTo(gust, unit), 0)}`;
-    const cx = 72, cy = 76, r = 44;
-    // Arrow points from the source bearing toward the centre ("wind from").
-    const arrow = `<g transform="rotate(${dir.toFixed(0)} ${cx} ${cy})">
-      <polygon points="${cx},${cy - r + 2} ${cx - 9},${cy - r + 22} ${cx + 9},${cy - r + 22}" fill="#16a3e0"/>
+    const gustVal = gust === null ? "" : `gust ${this.fmt(knotsTo(gust, unit), 0)}`;
+    const footer = [`${this.fmt(dir)}°`, gustVal].filter(Boolean).join("  ·  ");
+    const card = cardinal(dir);
+    const cardSize = card.length >= 3 ? 30 : 38;
+    const speedSize = speed.length >= 3 ? 56 : 68;
+
+    // Big arrow showing where the wind comes FROM, drawn pointing up then
+    // rotated by the bearing. Sits left of the large cardinal.
+    const ax = 40, ay = 50;
+    const arrow = `<g transform="rotate(${dir.toFixed(0)} ${ax} ${ay})">
+      <polygon points="${ax},${ay - 17} ${ax - 11},${ay + 6} ${ax - 4},${ay + 6} ${ax - 4},${ay + 16} ${ax + 4},${ay + 16} ${ax + 4},${ay + 6} ${ax + 11},${ay + 6}" fill="#16a3e0"/>
     </g>`;
-    const ticks = [["N", 0], ["E", 90], ["S", 180], ["W", 270]]
-      .map(([t, a]) => {
-        const rad = ((a as number) - 90) * (Math.PI / 180);
-        const x = cx + (r - 9) * Math.cos(rad), y = cy + (r - 9) * Math.sin(rad);
-        return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="11" font-weight="700" fill="${t === "N" ? "#16a3e0" : "#6b7d90"}" text-anchor="middle" dominant-baseline="central">${t}</text>`;
-      })
-      .join("");
+
     const inner = `
-  <text x="14" y="26" font-family="Helvetica,Arial,sans-serif" font-size="16" font-weight="700" fill="#9fb3c8">${this.esc(label)}</text>
-  <circle cx="${cx}" cy="${cy}" r="${r}" fill="rgba(255,255,255,0.03)" stroke="rgba(255,255,255,0.16)" stroke-width="2"/>
-  ${ticks}${arrow}
-  <text x="${cx}" y="${cy + 2}" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="30" font-weight="800" fill="#ffffff">${speed}</text>
-  <text x="${cx}" y="${cy + 20}" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="12" font-weight="600" fill="#16a3e0">${WIND_LABEL[unit]}</text>
-  <text x="72" y="130" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="15" font-weight="700" fill="#cdd9e5">${cardinal(dir)} ${this.fmt(dir)}° ${gustTxt ? `· ${gustTxt}` : ""}</text>`;
+  <text x="14" y="22" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="700" fill="#7c92a8" letter-spacing="0.5">${this.esc(label)}</text>
+  ${arrow}
+  <text x="60" y="61" font-family="Helvetica,Arial,sans-serif" font-size="${cardSize}" font-weight="800" fill="#ffffff">${card}</text>
+  <text x="68" y="116" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="${speedSize}" font-weight="800" fill="#ffffff">${speed}<tspan font-size="20" fill="#16a3e0" dx="2">${WIND_LABEL[unit]}</tspan></text>
+  <text x="72" y="136" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-size="14" font-weight="600" fill="#9fb3c8">${footer}</text>`;
     return this.frame(inner, this.bg(settings));
   }
 

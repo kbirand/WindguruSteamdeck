@@ -177,6 +177,27 @@ const GRID = {
 };
 const valueSize = (main: string) => (main.length >= 5 ? 42 : 50);
 
+// Fit the station label into the space left of the top-right glyph: shrink the
+// font toward a floor, then ellipsize if it still doesn't fit. Prevents long
+// auto-resolved names (e.g. "ISTANBUL - HARBIYE") from overlapping the glyph.
+const LABEL_MAXW = 80; // px available from the left padding to the glyph
+function fitLabel(label: string, maxSize = 15, minSize = 11, k = 0.64): { text: string; size: number } {
+  const fits = (t: string, size: number) => t.length * size * k <= LABEL_MAXW;
+  let text = label;
+  // For "City - Spot" names that don't fit, prefer the specific spot segment.
+  if (!fits(text, maxSize) && text.includes(" - ")) {
+    const seg = text.split(" - ").pop()!.trim();
+    if (seg && fits(seg, maxSize)) return { text: seg, size: maxSize };
+    if (seg) text = seg;
+  }
+  let size = maxSize;
+  while (size > minSize && !fits(text, size)) size -= 1;
+  const maxChars = Math.max(1, Math.floor(LABEL_MAXW / (size * k)));
+  let out = text;
+  if (out.length > maxChars) out = out.slice(0, Math.max(1, maxChars - 1)).replace(/[\s-]+$/, "") + "…";
+  return { text: out, size };
+}
+
 const CARDINALS = [
   "N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE",
   "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"
@@ -330,8 +351,9 @@ export class Weather extends SingletonAction<WeatherSettings> {
 
   /** Row 1 (label) + row 2 (big value + unit) shared by both renderers. */
   private gridTop(label: string, glyph: string, main: string, unit: string): string {
+    const lbl = fitLabel(label);
     return `
-  <text x="${GRID.pad}" y="${GRID.labelY}" font-family="${FONT}" font-size="${GRID.labelSize}" font-weight="700" fill="${MUTED}" letter-spacing="0.5">${this.esc(label)}</text>
+  <text x="${GRID.pad}" y="${GRID.labelY}" font-family="${FONT}" font-size="${lbl.size}" font-weight="700" fill="${MUTED}" letter-spacing="0.4">${this.esc(lbl.text)}</text>
   ${glyph}
   <text x="${GRID.valueCx}" y="${GRID.valueY}" text-anchor="middle" font-family="${FONT}" font-size="${valueSize(main)}" font-weight="800" fill="${WHITE}">${main}<tspan font-size="${GRID.unitSize}" fill="${ACCENT}" dx="3">${unit}</tspan></text>`;
   }

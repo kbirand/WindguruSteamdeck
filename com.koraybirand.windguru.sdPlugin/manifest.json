@@ -34,7 +34,9 @@
       "Icon": "imgs/actions/weather/icon",
       "Tooltip": "Show temperature or wind from a Windguru station",
       "PropertyInspectorPath": "ui/weather.html",
-      "Controllers": ["Keypad"],
+      "Controllers": [
+        "Keypad"
+      ],
       "States": [
         {
           "Image": "imgs/actions/weather/key",

@@ -1,0 +1,11 @@
+{
+  "name": "Windguru",
+  "author": "Koray Birand",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["weather", "wind", "windguru"],
+    "description": "Live weather from a Windguru station (#554 Istanbul - Harbiye): temperature, wind speed, gusts and a direction compass, with sky-condition icons and °C/°F + km/h/mph/knots options.",
+    "image": "https://opengraph.githubassets.com/1/kbirand/WindguruSteamdeck"
+  }
+}
